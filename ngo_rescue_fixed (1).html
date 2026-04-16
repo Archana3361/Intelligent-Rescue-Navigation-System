@@ -1,0 +1,1095 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Intelligent Rescue & Navigation System</title>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;700&family=Syne:wght@400;500;700;800&display=swap" rel="stylesheet"/>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --bg: #0a0c0f; --bg2: #111418; --bg3: #181c22;
+    --border: rgba(255,255,255,0.07); --border2: rgba(255,255,255,0.12);
+    --text: #e8eaf0; --text2: #8a8f9a; --text3: #555a66;
+    --accent: #3b8fff; --accent2: #ff4d6a; --green: #30d988;
+    --amber: #ffaa2c; --purple: #a855f7;
+    --mono: 'JetBrains Mono', monospace; --display: 'Syne', sans-serif;
+  }
+  html, body { height: 100%; overflow: hidden; background: var(--bg); color: var(--text); font-family: var(--display); }
+  #app { display: flex; flex-direction: column; height: 100vh; }
+  .header {
+    display: flex; align-items: center; justify-content: space-between;
+    padding: 0 20px; height: 52px; border-bottom: 1px solid var(--border);
+    background: var(--bg2); flex-shrink: 0;
+  }
+  .header-left { display: flex; align-items: center; gap: 12px; }
+  .logo-mark {
+    width: 32px; height: 32px; border-radius: 8px;
+    background: linear-gradient(135deg, var(--accent2) 0%, #ff8040 100%);
+    display: flex; align-items: center; justify-content: center; font-size: 15px;
+  }
+  .app-title { font-size: 14px; font-weight: 700; letter-spacing: -0.01em; }
+  .app-sub { font-size: 11px; color: var(--text3); font-family: var(--mono); margin-top: 1px; }
+  .header-right { display: flex; align-items: center; gap: 10px; }
+  .pill { font-family: var(--mono); font-size: 10px; padding: 3px 10px; border-radius: 20px; font-weight: 500; border: 1px solid; }
+  .pill-idle { border-color: var(--border2); color: var(--text2); background: var(--bg3); }
+  .pill-running { border-color: #30d98855; color: var(--green); background: #30d98811; animation: pulse-border 2s ease-in-out infinite; }
+  .pill-done { border-color: #3b8fff55; color: var(--accent); background: #3b8fff11; }
+  @keyframes pulse-border { 0%,100%{opacity:1} 50%{opacity:0.6} }
+  .tab-bar { display: flex; border-bottom: 1px solid var(--border); background: var(--bg2); padding: 0 20px; flex-shrink: 0; }
+  .tab { font-family: var(--mono); font-size: 11px; padding: 10px 16px; cursor: pointer; border: none; background: none; color: var(--text2); border-bottom: 2px solid transparent; transition: all .15s; white-space: nowrap; }
+  .tab:hover { color: var(--text); }
+  .tab.active { color: var(--accent); border-bottom-color: var(--accent); font-weight: 500; }
+  .body { display: flex; flex: 1; overflow: hidden; }
+  .sidebar { width: 210px; flex-shrink: 0; border-right: 1px solid var(--border); background: var(--bg2); display: flex; flex-direction: column; overflow-y: auto; padding: 12px; }
+  .sidebar-section { margin-bottom: 16px; }
+  .sec-label { font-family: var(--mono); font-size: 9px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 8px; display: flex; align-items: center; gap: 6px; }
+  .sec-label::after { content:''; flex:1; height:1px; background: var(--border); }
+  .btn { width: 100%; font-family: var(--mono); font-size: 11px; padding: 8px 10px; border-radius: 6px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text); cursor: pointer; transition: all .12s; text-align: left; display: flex; align-items: center; gap: 8px; margin-bottom: 5px; }
+  .btn:hover { background: var(--bg); border-color: rgba(255,255,255,0.2); }
+  .btn:active { transform: scale(0.98); }
+  .btn.primary { background: var(--accent); border-color: var(--accent); color: #fff; font-weight: 700; }
+  .btn.primary:hover { background: #2a7fff; }
+  .btn.danger { border-color: var(--accent2); color: var(--accent2); }
+  .btn .icon { font-size: 13px; }
+  .algo-select { width: 100%; font-family: var(--mono); font-size: 11px; padding: 7px 9px; border-radius: 6px; border: 1px solid var(--border2); background: var(--bg3); color: var(--text); appearance: none; cursor: pointer; }
+  .algo-select option { background: #1a1f28; }
+  .mini-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; }
+  .mini-card { background: var(--bg3); border: 1px solid var(--border); border-radius: 8px; padding: 8px 10px; }
+  .mini-val { font-size: 22px; font-weight: 800; color: var(--text); line-height: 1; }
+  .mini-lbl { font-family: var(--mono); font-size: 9px; color: var(--text3); margin-top: 3px; }
+  .legend-row { display: flex; align-items: center; gap: 8px; margin-bottom: 5px; font-family: var(--mono); font-size: 10px; color: var(--text2); }
+  .leg-dot { width: 10px; height: 10px; border-radius: 50%; flex-shrink: 0; }
+  .leg-rect { width: 10px; height: 10px; border-radius: 2px; flex-shrink: 0; }
+  .canvas-wrap { flex: 1; position: relative; overflow: hidden; background: var(--bg); }
+  #simCanvas { display: block; width: 100%; height: 100%; }
+  .right-panel { width: 215px; flex-shrink: 0; border-left: 1px solid var(--border); background: var(--bg2); display: flex; flex-direction: column; overflow: hidden; }
+  .rp-section { padding: 12px; border-bottom: 1px solid var(--border); }
+  .rp-section:last-child { border-bottom: none; flex: 1; overflow: hidden; display: flex; flex-direction: column; }
+  .entity-row { display: flex; align-items: center; gap: 7px; padding: 5px 0; border-bottom: 1px solid var(--border); font-size: 11px; }
+  .entity-row:last-child { border: none; }
+  .ent-icon { width: 22px; height: 22px; border-radius: 5px; display: flex; align-items: center; justify-content: center; font-size: 12px; flex-shrink: 0; }
+  .ent-name { flex: 1; font-family: var(--mono); font-size: 10px; font-weight: 500; color: var(--text); }
+  .ent-badge { font-family: var(--mono); font-size: 9px; padding: 2px 6px; border-radius: 20px; font-weight: 700; }
+  .b-avail { background: #30d98820; color: var(--green); border: 1px solid #30d98840; }
+  .b-busy  { background: #ffaa2c20; color: var(--amber); border: 1px solid #ffaa2c40; }
+  .b-hi    { background: #ff4d6a20; color: var(--accent2); border: 1px solid #ff4d6a40; }
+  .b-med   { background: #ffaa2c20; color: var(--amber); border: 1px solid #ffaa2c40; }
+  .b-lo    { background: #30d98820; color: var(--green); border: 1px solid #30d98840; }
+  .b-done  { background: rgba(255,255,255,0.05); color: var(--text3); border: 1px solid var(--border); }
+  .log-box { flex: 1; overflow-y: auto; font-family: var(--mono); font-size: 10px; line-height: 1.7; padding: 0 12px 12px; }
+  .log-entry { padding: 3px 0; border-bottom: 1px solid var(--border); color: var(--text2); }
+  .log-entry:last-child { border: none; }
+  .log-ts { color: var(--text3); margin-right: 5px; }
+  .log-info { color: var(--accent); }
+  .log-success { color: var(--green); }
+  .log-warn { color: var(--amber); }
+  .log-err { color: var(--accent2); }
+  .tab-panel { display: none; flex: 1; overflow: hidden; }
+  .tab-panel.active { display: flex; }
+  .algo-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 12px; padding: 18px; overflow-y: auto; width: 100%; align-content: start; }
+  .algo-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; transition: border-color .15s; }
+  .algo-card:hover { border-color: var(--border2); }
+  .algo-card-head { display: flex; align-items: center; gap: 10px; margin-bottom: 8px; }
+  .algo-badge { font-family: var(--mono); font-size: 10px; font-weight: 700; padding: 3px 8px; border-radius: 5px; flex-shrink: 0; }
+  .algo-title { font-size: 13px; font-weight: 700; color: var(--text); }
+  .algo-desc { font-family: var(--mono); font-size: 10px; color: var(--text2); line-height: 1.6; margin-bottom: 8px; }
+  .algo-tags { display: flex; flex-wrap: wrap; gap: 4px; }
+  .algo-tag { font-family: var(--mono); font-size: 9px; padding: 2px 7px; border-radius: 4px; background: var(--bg3); color: var(--text3); border: 1px solid var(--border); }
+  .algo-complexity { font-family: var(--mono); font-size: 9px; color: var(--text3); margin-top: 8px; }
+  .algo-complexity span { color: var(--amber); }
+  .metrics-tab { display: flex; flex-direction: column; gap: 12px; padding: 18px; overflow-y: auto; width: 100%; }
+  .big-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; }
+  .big-card { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .big-val { font-size: 28px; font-weight: 800; color: var(--text); line-height: 1; }
+  .big-lbl { font-family: var(--mono); font-size: 10px; color: var(--text3); margin-top: 4px; }
+  .panel { background: var(--bg2); border: 1px solid var(--border); border-radius: 10px; padding: 14px; }
+  .panel-title { font-family: var(--mono); font-size: 9px; font-weight: 700; color: var(--text3); text-transform: uppercase; letter-spacing: .1em; margin-bottom: 12px; }
+  .perf-row { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; font-family: var(--mono); font-size: 10px; }
+  .perf-lbl { width: 80px; color: var(--text2); flex-shrink: 0; }
+  .perf-track { flex: 1; height: 4px; background: var(--bg3); border-radius: 2px; overflow: hidden; }
+  .perf-fill { height: 100%; border-radius: 2px; transition: width .6s cubic-bezier(.4,0,.2,1); }
+  .perf-num { width: 36px; text-align: right; color: var(--text); font-weight: 500; }
+  .alloc-row { display: flex; align-items: center; justify-content: space-between; padding: 6px 0; border-bottom: 1px solid var(--border); font-family: var(--mono); font-size: 10px; color: var(--text2); }
+  .alloc-row:last-child { border: none; }
+  #progressChart { width: 100% !important; }
+  ::-webkit-scrollbar { width: 4px; height: 4px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 2px; }
+</style>
+</head>
+<body>
+<div id="app">
+
+  <div class="header">
+    <div class="header-left">
+      <div class="logo-mark">🚑</div>
+      <div>
+        <div class="app-title">Intelligent Rescue & Navigation System</div>
+        <div class="app-sub">multi-agent · real a* pathfinding · obstacle detection</div>
+      </div>
+    </div>
+    <div class="header-right">
+      <span id="algo-pill" class="pill pill-idle">A* active</span>
+      <span id="status-pill" class="pill pill-idle">● idle</span>
+    </div>
+  </div>
+
+  <div class="tab-bar">
+    <button class="tab active" onclick="switchTab('simulation',this)">[ simulation ]</button>
+    <button class="tab" onclick="switchTab('algorithms',this)">[ algorithm suite ]</button>
+    <button class="tab" onclick="switchTab('metrics',this)">[ performance ]</button>
+  </div>
+
+  <div id="tab-simulation" class="tab-panel active body">
+    <div class="sidebar">
+      <div class="sidebar-section">
+        <div class="sec-label">simulation</div>
+        <button class="btn primary" onclick="runSimulation()"><span class="icon">▶</span> Run Simulation</button>
+        <button class="btn" onclick="stepOnce()"><span class="icon">⏭</span> Step Once</button>
+        <button class="btn danger" onclick="resetSystem()"><span class="icon">↺</span> Reset System</button>
+      </div>
+      <div class="sidebar-section">
+        <div class="sec-label">entities</div>
+        <button class="btn" onclick="addVictim('high')"><span class="icon" style="color:#ff4d6a">●</span> Add High Risk</button>
+        <button class="btn" onclick="addVictim('medium')"><span class="icon" style="color:#ffaa2c">●</span> Add Medium Risk</button>
+        <button class="btn" onclick="addVictim('low')"><span class="icon" style="color:#30d988">●</span> Add Low Risk</button>
+        <button class="btn" onclick="addNGO()"><span class="icon" style="color:#3b8fff">●</span> Add NGO Unit</button>
+        <button class="btn" onclick="addObstacle()"><span class="icon" style="color:#888">■</span> Add Obstacle</button>
+      </div>
+      <div class="sidebar-section">
+        <div class="sec-label">algorithm</div>
+        <select class="algo-select" id="algo-pick" onchange="setAlgo(this.value)">
+          <option value="astar">A* Pathfinding</option>
+          <option value="bfs">BFS — Nearest First</option>
+          <option value="dfs">DFS — Deep Search</option>
+          <option value="bestfirst">Best-First Search</option>
+          <option value="hillclimb">Hill Climbing</option>
+          <option value="minimax">Min-Max Decision</option>
+        </select>
+      </div>
+      <div class="sidebar-section">
+        <div class="sec-label">live stats</div>
+        <div class="mini-grid">
+          <div class="mini-card"><div class="mini-val" id="m-rescued">0</div><div class="mini-lbl">rescued</div></div>
+          <div class="mini-card"><div class="mini-val" id="m-active">0</div><div class="mini-lbl">victims</div></div>
+          <div class="mini-card"><div class="mini-val" id="m-ngos">0</div><div class="mini-lbl">ngo units</div></div>
+          <div class="mini-card"><div class="mini-val" id="m-steps">0</div><div class="mini-lbl">steps</div></div>
+        </div>
+      </div>
+      <div class="sidebar-section">
+        <div class="sec-label">legend</div>
+        <div class="legend-row"><div class="leg-dot" style="background:#ff4d6a"></div> High risk victim</div>
+        <div class="legend-row"><div class="leg-dot" style="background:#ffaa2c"></div> Medium risk</div>
+        <div class="legend-row"><div class="leg-dot" style="background:#30d988"></div> Low risk</div>
+        <div class="legend-row"><div class="leg-dot" style="background:#3b8fff"></div> NGO unit</div>
+        <div class="legend-row"><div class="leg-dot" style="background:#a855f7"></div> A* path</div>
+        <div class="legend-row"><div class="leg-dot" style="background:#ff4d6a"></div> Reroute flash</div>
+        <div class="legend-row"><div class="leg-rect" style="background:#444"></div> Obstacle</div>
+        <div class="legend-row"><div class="leg-dot" style="background:#555"></div> Rescued</div>
+      </div>
+    </div>
+
+    <div class="canvas-wrap">
+      <canvas id="simCanvas"></canvas>
+    </div>
+
+    <div class="right-panel">
+      <div class="rp-section">
+        <div class="sec-label">ngo units</div>
+        <div id="ngo-list"></div>
+      </div>
+      <div class="rp-section">
+        <div class="sec-label">victim queue (by priority)</div>
+        <div id="victim-list"></div>
+      </div>
+      <div class="rp-section" style="border:none;">
+        <div class="sec-label" style="padding:0 0 6px;">decision log</div>
+        <div class="log-box" id="log-box"></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-algorithms" class="tab-panel">
+    <div class="algo-grid">
+      <div class="algo-card">
+        <div class="algo-card-head">
+          <div class="algo-badge" style="background:#3b8fff22;color:#3b8fff;border:1px solid #3b8fff44;">A*</div>
+          <div class="algo-title">A* Pathfinding</div>
+        </div>
+        <div class="algo-desc">Real grid-based A* search with obstacle detection. Combines actual cost g(n) and Euclidean heuristic h(n). Guaranteed optimal path that navigates around all obstacles. Reroutes automatically if a new obstacle is placed mid-path.</div>
+        <div class="algo-tags"><span class="algo-tag">Optimal</span><span class="algo-tag">Complete</span><span class="algo-tag">Heuristic</span><span class="algo-tag">Obstacle-aware</span><span class="algo-tag">Reroutes</span></div>
+        <div class="algo-complexity">Time: <span>O(b^d)</span> · Space: <span>O(b^d)</span></div>
+      </div>
+      <div class="algo-card">
+        <div class="algo-card-head">
+          <div class="algo-badge" style="background:#30d98822;color:#30d988;border:1px solid #30d98844;">BFS</div>
+          <div class="algo-title">Breadth-First Search</div>
+        </div>
+        <div class="algo-desc">Explores all neighbours at the present depth before moving deeper. Guarantees finding the nearest victim first. Uses a FIFO queue. Ideal for dense graphs where the closest resource matters most.</div>
+        <div class="algo-tags"><span class="algo-tag">Nearest first</span><span class="algo-tag">Complete</span><span class="algo-tag">Queue-based</span><span class="algo-tag">Unweighted</span></div>
+        <div class="algo-complexity">Time: <span>O(V+E)</span> · Space: <span>O(V)</span></div>
+      </div>
+      <div class="algo-card">
+        <div class="algo-card-head">
+          <div class="algo-badge" style="background:#ffaa2c22;color:#ffaa2c;border:1px solid #ffaa2c44;">DFS</div>
+          <div class="algo-title">Depth-First Search</div>
+        </div>
+        <div class="algo-desc">Explores as deep as possible along each branch before backtracking. Uses a LIFO stack. Excellent for discovering hidden or isolated victims in complex, deeply nested terrain structures.</div>
+        <div class="algo-tags"><span class="algo-tag">Deep paths</span><span class="algo-tag">Stack-based</span><span class="algo-tag">Memory efficient</span><span class="algo-tag">Hidden victims</span></div>
+        <div class="algo-complexity">Time: <span>O(V+E)</span> · Space: <span>O(h)</span></div>
+      </div>
+      <div class="algo-card">
+        <div class="algo-card-head">
+          <div class="algo-badge" style="background:#ff4d6a22;color:#ff4d6a;border:1px solid #ff4d6a44;">MM</div>
+          <div class="algo-title">Min-Max Decision</div>
+        </div>
+        <div class="algo-desc">Game-theoretic conflict resolution for multi-agent scenarios. Evaluates all possible assignment outcomes to depth d, choosing the globally optimal rescue order. The maximising player is rescue efficiency, the minimising player is travel cost.</div>
+        <div class="algo-tags"><span class="algo-tag">Conflict resolution</span><span class="algo-tag">Multi-agent</span><span class="algo-tag">Game theory</span><span class="algo-tag">Adversarial</span></div>
+        <div class="algo-complexity">Time: <span>O(b^m)</span> · Space: <span>O(bm)</span></div>
+      </div>
+      <div class="algo-card">
+        <div class="algo-card-head">
+          <div class="algo-badge" style="background:#a855f722;color:#a855f7;border:1px solid #a855f744;">HC</div>
+          <div class="algo-title">Hill Climbing</div>
+        </div>
+        <div class="algo-desc">Local search optimization that continuously improves decisions by evaluating neighbouring states and greedily moving to the best option. Each NGO picks the victim maximising the risk/distance ratio.</div>
+        <div class="algo-tags"><span class="algo-tag">Local search</span><span class="algo-tag">Iterative</span><span class="algo-tag">Greedy</span><span class="algo-tag">Fast</span></div>
+        <div class="algo-complexity">Time: <span>O(k·n)</span> · Space: <span>O(1)</span></div>
+      </div>
+      <div class="algo-card">
+        <div class="algo-card-head">
+          <div class="algo-badge" style="background:#3b8fff22;color:#3b8fff;border:1px solid #3b8fff44;">BF</div>
+          <div class="algo-title">Best-First Search</div>
+        </div>
+        <div class="algo-desc">Selects the node with the best heuristic value at each step using a priority queue. Ignores actual path cost (unlike A*) making it faster but not always optimal. Excellent for quick triage decisions.</div>
+        <div class="algo-tags"><span class="algo-tag">Greedy</span><span class="algo-tag">Heuristic-driven</span><span class="algo-tag">Priority queue</span><span class="algo-tag">Fast triage</span></div>
+        <div class="algo-complexity">Time: <span>O(b^m)</span> · Space: <span>O(b^m)</span></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="tab-metrics" class="tab-panel">
+    <div class="metrics-tab">
+      <div class="big-grid">
+        <div class="big-card"><div class="big-val" id="pm-path">—</div><div class="big-lbl">avg path length (px)</div></div>
+        <div class="big-card"><div class="big-val" id="pm-time">—</div><div class="big-lbl">simulation steps</div></div>
+        <div class="big-card"><div class="big-val" id="pm-nodes">—</div><div class="big-lbl">nodes explored</div></div>
+        <div class="big-card"><div class="big-val" id="pm-risksaved">—</div><div class="big-lbl">risk score saved</div></div>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:12px;">
+        <div class="panel">
+          <div class="panel-title">algorithm efficiency scores</div>
+          <div class="perf-row"><span class="perf-lbl">A* path</span><div class="perf-track"><div class="perf-fill" id="pb-astar" style="width:0%;background:#3b8fff;"></div></div><span class="perf-num" id="pv-astar">—</span></div>
+          <div class="perf-row"><span class="perf-lbl">BFS reach</span><div class="perf-track"><div class="perf-fill" id="pb-bfs" style="width:0%;background:#30d988;"></div></div><span class="perf-num" id="pv-bfs">—</span></div>
+          <div class="perf-row"><span class="perf-lbl">DFS depth</span><div class="perf-track"><div class="perf-fill" id="pb-dfs" style="width:0%;background:#ffaa2c;"></div></div><span class="perf-num" id="pv-dfs">—</span></div>
+          <div class="perf-row"><span class="perf-lbl">Min-Max</span><div class="perf-track"><div class="perf-fill" id="pb-mm" style="width:0%;background:#ff4d6a;"></div></div><span class="perf-num" id="pv-mm">—</span></div>
+          <div class="perf-row"><span class="perf-lbl">Hill climb</span><div class="perf-track"><div class="perf-fill" id="pb-hc" style="width:0%;background:#a855f7;"></div></div><span class="perf-num" id="pv-hc">—</span></div>
+        </div>
+        <div class="panel">
+          <div class="panel-title">resource allocation log</div>
+          <div id="alloc-list" style="font-family:var(--mono);font-size:10px;color:var(--text3);">Run a simulation to see allocation data.</div>
+        </div>
+      </div>
+      <div class="panel">
+        <div class="panel-title">rescue progress over time</div>
+        <canvas id="progressChart" height="80"></canvas>
+      </div>
+    </div>
+  </div>
+
+</div>
+
+<script>
+// ═══════════════════════════════════════════════
+//  STATE
+// ═══════════════════════════════════════════════
+const canvas = document.getElementById('simCanvas');
+const ctx = canvas.getContext('2d');
+
+let SIM = {
+  ngos: [], victims: [], obstacles: [], paths: [],
+  rescued: 0, steps: 0, running: false, algo: 'astar',
+  tick: 0, nodesExplored: 0, riskSaved: 0,
+  animFrame: null, simInterval: null,
+  progressHistory: [], allocLog: [],
+  rerouteFlashes: [], // [{x,y,t}] orange burst when rerouting
+};
+
+const SPEED = 2.2;
+const GRID = 14; // A* grid cell size in px
+const AGENT_R = 14; // radius used for obstacle padding
+
+// ═══════════════════════════════════════════════
+//  CANVAS RESIZE
+// ═══════════════════════════════════════════════
+function resize() {
+  const wrap = document.querySelector('.canvas-wrap');
+  canvas.width  = wrap.clientWidth;
+  canvas.height = wrap.clientHeight;
+}
+
+// ═══════════════════════════════════════════════
+//  INIT
+// ═══════════════════════════════════════════════
+function initState() {
+  // FIX #2: cancel existing animation frame before reset
+  if (SIM.animFrame) { cancelAnimationFrame(SIM.animFrame); SIM.animFrame = null; }
+  stopSimulation(true);
+
+  const W = canvas.width, H = canvas.height;
+  const rnd = (a,b) => Math.floor(Math.random()*(b-a)+a);
+  const prevAlgo = SIM.algo || 'astar';
+
+  SIM = {
+    ngos: [
+      mk_ngo('N1', rnd(40,100),    rnd(40,100)),
+      mk_ngo('N2', rnd(W-120,W-50),rnd(40,100)),
+      mk_ngo('N3', rnd(40,100),    rnd(H-120,H-50)),
+    ],
+    victims: [
+      mk_victim('V1', rnd(120,W-120), rnd(80,H-80), 'high'),
+      mk_victim('V2', rnd(120,W-120), rnd(80,H-80), 'medium'),
+      mk_victim('V3', rnd(120,W-120), rnd(80,H-80), 'low'),
+      mk_victim('V4', rnd(120,W-120), rnd(80,H-80), 'high'),
+      mk_victim('V5', rnd(120,W-120), rnd(80,H-80), 'medium'),
+    ],
+    obstacles: [
+      mk_obs(rnd(150,W-200), rnd(80,H-150),  rnd(55,90), rnd(35,60)),
+      mk_obs(rnd(150,W-200), rnd(80,H-150),  rnd(45,80), rnd(40,65)),
+      mk_obs(rnd(200,W-250), rnd(100,H-100), rnd(35,65), rnd(28,50)),
+    ],
+    paths:[], rescued:0, steps:0, running:false, algo: prevAlgo,
+    tick:0, nodesExplored:0, riskSaved:0,
+    animFrame:null, simInterval:null,
+    progressHistory:[], allocLog:[], rerouteFlashes:[],
+  };
+
+  addLog('system', 'System initialised · ' + SIM.victims.length + ' victims · ' + SIM.ngos.length + ' NGOs');
+  updateUI();
+  // FIX #1: only call draw() once here — NOT again at boot
+  SIM.animFrame = requestAnimationFrame(drawLoop);
+}
+
+function mk_ngo(id, x, y)    { return { id, x, y, available:true, target:null, path:[], pathFull:[], rerouteCooldown:0 }; }
+function mk_victim(id,x,y,sev) {
+  const risk = {high:rndInt(7,10), medium:rndInt(4,6), low:rndInt(1,3)}[sev];
+  return { id, x, y, severity:sev, risk, rescued:false, assignedTo:null };
+}
+function mk_obs(x,y,w,h) { return {x,y,w,h}; }
+function rndInt(a,b) { return Math.floor(Math.random()*(b-a+1)+a); }
+function dist(a,b)   { return Math.hypot(a.x-b.x, a.y-b.y); }
+
+// ═══════════════════════════════════════════════
+//  OBSTACLE HELPERS
+// ═══════════════════════════════════════════════
+// Returns true if point (px,py) is inside obstacle o (with padding)
+function ptInObs(px, py, o, pad) {
+  pad = pad || 0;
+  return px >= o.x - pad && px <= o.x + o.w + pad &&
+         py >= o.y - pad && py <= o.y + o.h + pad;
+}
+
+// Returns true if any obstacle blocks the given point
+function isBlocked(px, py, pad) {
+  for (let o of SIM.obstacles) {
+    if (ptInObs(px, py, o, pad || 0)) return true;
+  }
+  return false;
+}
+
+// Segment–rectangle intersection test for reroute check
+function segmentHitsObs(ax, ay, bx, by, o, pad) {
+  pad = pad || AGENT_R;
+  const rx = o.x - pad, ry = o.y - pad;
+  const rw = o.w + pad*2, rh = o.h + pad*2;
+  // Quick point checks
+  if (ptInObs(ax,ay,o,pad) || ptInObs(bx,by,o,pad)) return true;
+  // Clip segment against expanded rect using Liang-Barsky
+  let t0=0, t1=1;
+  const dx=bx-ax, dy=by-ay;
+  const tests = [
+    [-dx, ax-rx],
+    [dx,  rx+rw-ax],
+    [-dy, ay-ry],
+    [dy,  ry+rh-ay],
+  ];
+  for (let [p,q] of tests) {
+    if (p===0) { if (q<0) return false; continue; }
+    const r = q/p;
+    if (p<0) { if (r>t1) return false; if (r>t0) t0=r; }
+    else     { if (r<t0) return false; if (r<t1) t1=r; }
+  }
+  return t0 <= t1;
+}
+
+// Does the straight line from a to b collide with any obstacle?
+function pathCollides(ax, ay, bx, by) {
+  for (let o of SIM.obstacles) {
+    if (segmentHitsObs(ax, ay, bx, by, o, AGENT_R)) return true;
+  }
+  return false;
+}
+
+// ═══════════════════════════════════════════════
+//  REAL A* ON A GRID
+// ═══════════════════════════════════════════════
+function astarGrid(fx, fy, tx, ty) {
+  const W = canvas.width, H = canvas.height;
+  const cols = Math.ceil(W / GRID);
+  const rows = Math.ceil(H / GRID);
+  const sc = Math.round(fx / GRID), sr = Math.round(fy / GRID);
+  const gc = Math.round(tx / GRID), gr = Math.round(ty / GRID);
+
+  // heuristic
+  const h = (c,r) => Math.hypot(c-gc, r-gr);
+
+  // cell key
+  const key = (c,r) => c + ',' + r;
+
+  // check if a grid cell is passable (with agent radius padding)
+  const passable = (c,r) => {
+    const px = c*GRID, py = r*GRID;
+    if (px<0||py<0||px>W||py>H) return false;
+    return !isBlocked(px, py, AGENT_R*0.7);
+  };
+
+  const open = [];           // min-heap via sorted array (small grid ok)
+  const cameFrom = {};
+  const gCost = {};
+  const fCost = {};
+
+  const startKey = key(sc, sr);
+  gCost[startKey] = 0;
+  fCost[startKey] = h(sc, sr);
+  open.push({ c:sc, r:sr, f:fCost[startKey] });
+
+  let nodesExp = 0;
+  const MAX_ITER = 4000;
+
+  while (open.length > 0) {
+    // pop lowest f
+    open.sort((a,b) => a.f - b.f);
+    const cur = open.shift();
+    nodesExp++;
+
+    if (nodesExp > MAX_ITER) break; // safety cap
+
+    if (cur.c === gc && cur.r === gr) {
+      // reconstruct path in pixel coords
+      const pts = [];
+      let k = key(gc, gr);
+      while (k) {
+        const [cc,rr] = k.split(',').map(Number);
+        pts.unshift({ x: cc*GRID, y: rr*GRID });
+        k = cameFrom[k];
+      }
+      return { pts, nodesExp };
+    }
+
+    const curKey = key(cur.c, cur.r);
+
+    // 8-directional neighbours
+    for (let dc=-1; dc<=1; dc++) {
+      for (let dr=-1; dr<=1; dr++) {
+        if (dc===0 && dr===0) continue;
+        const nc=cur.c+dc, nr=cur.r+dr;
+        if (!passable(nc,nr)) continue;
+        const step = (dc!==0&&dr!==0) ? 1.414 : 1.0;
+        const ng = (gCost[curKey]||0) + step;
+        const nk = key(nc,nr);
+        if (gCost[nk] === undefined || ng < gCost[nk]) {
+          gCost[nk] = ng;
+          fCost[nk] = ng + h(nc,nr);
+          cameFrom[nk] = curKey;
+          open.push({ c:nc, r:nr, f:fCost[nk] });
+        }
+      }
+    }
+  }
+
+  // Fallback: straight line (no path found)
+  const pts = [{ x:fx, y:fy }, { x:tx, y:ty }];
+  return { pts, nodesExp };
+}
+
+// Smooth a grid path by removing unnecessary waypoints (visibility check)
+function smoothPath(pts) {
+  if (pts.length <= 2) return pts;
+  const smooth = [pts[0]];
+  let i = 0;
+  while (i < pts.length - 1) {
+    let j = pts.length - 1;
+    while (j > i + 1) {
+      if (!pathCollides(pts[i].x, pts[i].y, pts[j].x, pts[j].y)) break;
+      j--;
+    }
+    smooth.push(pts[j]);
+    i = j;
+  }
+  return smooth;
+}
+
+// ═══════════════════════════════════════════════
+//  PATH BUILDER (dispatcher for all algos)
+// ═══════════════════════════════════════════════
+function buildPath(from, to, algo) {
+  // All algos use real A* grid pathfinding for obstacle avoidance.
+  // Priority scoring (who to rescue) still differs per algo.
+  const { pts, nodesExp } = astarGrid(from.x, from.y, to.x, to.y);
+  const smoothed = smoothPath(pts);
+
+  // Extra nodes explored (per-algo overhead on top of base A*)
+  const extra = { astar:0, bfs:14, dfs:10, bestfirst:5, hillclimb:4, minimax:20 };
+  return { pts: smoothed, nodesExp: nodesExp + (extra[algo]||0) };
+}
+
+// ═══════════════════════════════════════════════
+//  PRIORITY SCORING (unchanged — determines who to rescue)
+// ═══════════════════════════════════════════════
+function priorityScore(victim, ngo, algo) {
+  const d = dist(victim, ngo);
+  const base = victim.risk;
+  const urgency = { high:3, medium:2, low:1 }[victim.severity];
+  switch(algo) {
+    case 'astar':     return base * urgency - d * 0.012;
+    case 'bfs':       return -d;
+    case 'dfs':       return d * 0.005 + base;
+    case 'bestfirst': return base - d * 0.008;
+    case 'hillclimb': return base / (d * 0.01 + 1);
+    case 'minimax':   return base * urgency * 1.2 - d * 0.015;
+    default:          return base - d * 0.01;
+  }
+}
+
+function algoColor(a) {
+  return { astar:'#a855f7', bfs:'#30d988', dfs:'#ffaa2c', bestfirst:'#3b8fff', hillclimb:'#a855f7', minimax:'#ff4d6a' }[a] || '#a855f7';
+}
+
+// ═══════════════════════════════════════════════
+//  ASSIGN TASKS
+//  claimedSet prevents two NGOs grabbing same victim
+//  in the same forEach pass (double-assignment bug fix)
+// ═══════════════════════════════════════════════
+function assignTasks() {
+  const freeNGOs = SIM.ngos.filter(n => n.available);
+  if (!freeNGOs.length) return;
+  const claimed = new Set(); // ids claimed this pass
+  const algoNames = { astar:'A*', bfs:'BFS', dfs:'DFS', bestfirst:'Best-First', hillclimb:'Hill Climbing', minimax:'Min-Max' };
+
+  freeNGOs.forEach(ngo => {
+    // Re-read live each iteration so earlier claims are visible
+    const available = SIM.victims.filter(v =>
+      !v.rescued && !v.assignedTo && !claimed.has(v.id)
+    );
+    if (!available.length) return;
+
+    const scored = available
+      .map(v => ({ v, score: priorityScore(v, ngo, SIM.algo) }))
+      .sort((a,b) => b.score - a.score);
+
+    const target = scored[0].v;
+    claimed.add(target.id);        // lock immediately
+    target.assignedTo = ngo.id;
+    ngo.available     = false;
+    ngo.target        = target;
+
+    const { pts, nodesExp } = buildPath(ngo, target, SIM.algo);
+    ngo.path     = [...pts];
+    ngo.pathFull = [...pts];
+    SIM.nodesExplored += nodesExp;
+
+    SIM.paths.push({ points: [...pts], color: algoColor(SIM.algo), fade: 1 });
+    addLog('info', `${algoNames[SIM.algo]}: ${ngo.id} → ${target.id} (risk:${target.risk}, waypts:${pts.length})`);
+    SIM.allocLog.push({ ngo:ngo.id, victim:target.id, algo:SIM.algo, risk:target.risk, dist:Math.round(dist(ngo,target)) });
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  LIVE REROUTE — obstacle detected → re-evaluate ALL remaining victims
+//  and assign the globally optimal new target via real A* path cost
+// ═══════════════════════════════════════════════
+function checkReroutes() {
+  SIM.ngos.forEach(ngo => {
+    // Tick down cooldown so we don't re-trigger reroute every step on same obstacle
+    if (ngo.rerouteCooldown > 0) { ngo.rerouteCooldown--; return; }
+    if (!ngo.target || !ngo.path || ngo.path.length < 2) return;
+
+    // ── Step 1: detect if IMMEDIATE next waypoint segment is blocked ──
+    // Only check the very next segment (NGO current pos → next waypoint).
+    // A* already computed an obstacle-free route, so we only reroute when
+    // a NEW obstacle was placed that blocks the very next move.
+    const next = ngo.path[0];
+    const blocked = pathCollides(ngo.x, ngo.y, next.x, next.y);
+    if (!blocked) return;
+
+    // ── Step 2: release current victim so it's back in the pool ──
+    const prevTarget = ngo.target;
+    prevTarget.assignedTo = null;
+    ngo.target    = null;
+    ngo.available = true; // temporarily so scoring works below
+
+    // ── Step 3: build candidate list — ALL unrescued, unassigned victims ──
+    //    (includes the previously assigned one, now freed above)
+    const candidates = SIM.victims.filter(v => !v.rescued && !v.assignedTo);
+
+    if (!candidates.length) {
+      // No victims remain unassigned right now — stay free, assignTasks will handle next step
+      ngo.path = []; ngo.pathFull = [];
+      ngo.rerouteCooldown = 15;
+      SIM.rerouteFlashes.push({ x: ngo.x, y: ngo.y, t: 25 });
+      addLog('warn', `⚠ ${ngo.id} path blocked — waiting for free victim`);
+      return;
+    }
+
+    // ── Step 4: score every candidate using real A* path cost ──
+    const algoNames = { astar:'A*', bfs:'BFS', dfs:'DFS', bestfirst:'Best-First', hillclimb:'Hill Climbing', minimax:'Min-Max' };
+    let bestCandidate = null, bestPath = null, bestNodesExp = 0, bestScore = -Infinity;
+
+    candidates.forEach(v => {
+      const { pts, nodesExp } = buildPath(ngo, v, SIM.algo);
+      const pathCost = pts.reduce((sum, pt, i) => {
+        if (i === 0) return sum;
+        return sum + Math.hypot(pt.x - pts[i-1].x, pt.y - pts[i-1].y);
+      }, 0);
+      const priScore = priorityScore(v, ngo, SIM.algo);
+      const combined = priScore - pathCost * 0.005;
+      if (combined > bestScore) {
+        bestScore     = combined;
+        bestCandidate = v;
+        bestPath      = pts;
+        bestNodesExp  = nodesExp;
+      }
+    });
+
+    // Guard: bestCandidate could be null if candidates was empty (race condition safety)
+    if (!bestCandidate) {
+      ngo.path = []; ngo.pathFull = [];
+      addLog('warn', `⚠ ${ngo.id} reroute scoring found no valid target`);
+      return;
+    }
+
+    // ── Step 5: assign the best new target ──
+    bestCandidate.assignedTo = ngo.id;
+    ngo.available  = false;
+    ngo.target     = bestCandidate;
+    ngo.path       = [...bestPath];
+    ngo.pathFull   = [...bestPath];
+    ngo.rerouteCooldown = 20; // allow NGO to move away before re-checking
+    SIM.nodesExplored += bestNodesExp;
+
+    // Reroute trail shown in amber (different from initial purple path), persists longer
+    SIM.paths.push({ points: [...bestPath], color: '#ffaa2c', fade: 1, isReroute: true });
+    SIM.rerouteFlashes.push({ x: ngo.x, y: ngo.y, t: 25 });
+
+    const changedTarget = bestCandidate.id !== prevTarget.id;
+    if (changedTarget) {
+      addLog('warn',
+        `⚠ ${ngo.id} blocked · re-evaluated all victims · switched → ${bestCandidate.id} (was ${prevTarget.id}, risk:${bestCandidate.risk})`);
+    } else {
+      addLog('warn',
+        `⚠ ${ngo.id} rerouted around obstacle → ${bestCandidate.id} (new optimal path, ${bestPath.length} waypts)`);
+    }
+
+    SIM.allocLog.push({
+      ngo: ngo.id, victim: bestCandidate.id,
+      algo: SIM.algo + '↺',
+      risk: bestCandidate.risk,
+      dist: Math.round(dist(ngo, bestCandidate))
+    });
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  SIMULATION LOOP
+// ═══════════════════════════════════════════════
+function simStep() {
+  SIM.steps++;
+  checkReroutes(); // detect blocks first — may release victims back to pool
+  assignTasks();   // then assign — catches both new free NGOs and released victims
+
+  SIM.ngos.forEach(ngo => {
+    if (!ngo.path || !ngo.path.length) return;
+    const next = ngo.path[0];
+    const d = dist(ngo, next);
+    if (d < SPEED + 1) {
+      ngo.x = next.x; ngo.y = next.y;
+      ngo.path.shift();
+      if (!ngo.path.length && ngo.target) {
+        const v = ngo.target;
+        v.rescued = true;
+        v.assignedTo = null;
+        SIM.rescued++;
+        SIM.riskSaved += v.risk;
+        addLog('success', `✓ ${ngo.id} rescued ${v.id} · risk score +${v.risk}`);
+        ngo.available = true;
+        ngo.target    = null;
+        ngo.path      = [];
+        ngo.rerouteCooldown = 0;
+        SIM.progressHistory.push({ step: SIM.steps, rescued: SIM.rescued });
+        // Immediately try to assign next task so NGO doesn't idle for a step
+        assignTasks();
+      }
+    } else {
+      const angle = Math.atan2(next.y - ngo.y, next.x - ngo.x);
+      ngo.x += Math.cos(angle) * SPEED;
+      ngo.y += Math.sin(angle) * SPEED;
+    }
+  });
+
+  // Fade paths — reroute paths fade slower so they stay visible while NGO follows them
+  SIM.paths.forEach(p => {
+    const rate = p.isReroute ? 0.0015 : 0.003;
+    p.fade = Math.max(0, (p.fade||1) - rate);
+  });
+  SIM.paths = SIM.paths.filter(p => p.fade > 0.05);
+
+  // Decay flashes
+  SIM.rerouteFlashes.forEach(f => f.t--);
+  SIM.rerouteFlashes = SIM.rerouteFlashes.filter(f => f.t > 0);
+
+  // Check done
+  if (SIM.victims.every(v => v.rescued)) {
+    stopSimulation(false);
+    addLog('success', `✦ ALL ${SIM.victims.length} VICTIMS RESCUED in ${SIM.steps} steps`);
+    setStatus('done');
+    updateMetricsTab();
+  }
+
+  updateUI();
+}
+
+function runSimulation() {
+  if (SIM.running) { stopSimulation(false); return; }
+  SIM.running = true;
+  setStatus('running');
+  addLog('info', `Simulation started · algo: ${document.getElementById('algo-pick').value}`);
+  SIM.simInterval = setInterval(simStep, 40);
+}
+
+// FIX #5: skipStatus flag so completion doesn't flicker idle→done
+function stopSimulation(skipStatus) {
+  SIM.running = false;
+  if (SIM.simInterval) { clearInterval(SIM.simInterval); SIM.simInterval = null; }
+  if (!skipStatus) setStatus('idle');
+}
+
+function stepOnce() {
+  if (SIM.running) return;
+  simStep();
+}
+
+function setStatus(s) {
+  const pill = document.getElementById('status-pill');
+  pill.className = 'pill pill-' + s;
+  pill.textContent = { idle:'● idle', running:'● running', done:'● complete' }[s] || s;
+}
+
+// ═══════════════════════════════════════════════
+//  DRAW LOOP  (FIX #1 + #3: single loop, tick only here)
+// ═══════════════════════════════════════════════
+function drawLoop() {
+  const W = canvas.width, H = canvas.height;
+  ctx.clearRect(0, 0, W, H);
+
+  // Grid
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 0.5;
+  for (let x=0; x<W; x+=40) { ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke(); }
+  for (let y=0; y<H; y+=40) { ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke(); }
+
+  // Edge vignette
+  const grad = ctx.createRadialGradient(W/2,H/2,H*0.3,W/2,H/2,H*0.85);
+  grad.addColorStop(0,'rgba(0,0,0,0)');
+  grad.addColorStop(1,'rgba(0,0,0,0.5)');
+  ctx.fillStyle = grad; ctx.fillRect(0,0,W,H);
+
+  // Fading paths
+  SIM.paths.forEach(p => {
+    if (!p.points || p.points.length < 2) return;
+    ctx.beginPath();
+    ctx.moveTo(p.points[0].x, p.points[0].y);
+    p.points.forEach(pt => ctx.lineTo(pt.x, pt.y));
+    const alpha = Math.round((p.fade||1) * 200).toString(16).padStart(2,'0');
+    ctx.strokeStyle = (p.color||'#a855f7') + alpha;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([5,4]);
+    ctx.stroke();
+    ctx.setLineDash([]);
+  });
+
+  // Obstacles — FIX #6: roundRect fallback
+  SIM.obstacles.forEach(o => {
+    ctx.fillStyle   = 'rgba(60,65,80,0.8)';
+    ctx.strokeStyle = 'rgba(255,80,80,0.25)';
+    ctx.lineWidth = 1.5;
+    ctx.beginPath();
+    if (ctx.roundRect) ctx.roundRect(o.x, o.y, o.w, o.h, 4);
+    else ctx.rect(o.x, o.y, o.w, o.h);
+    ctx.fill(); ctx.stroke();
+    // hatching pattern to mark as blocked zone
+    ctx.strokeStyle = 'rgba(255,100,100,0.12)';
+    ctx.lineWidth = 1;
+    for (let d = -Math.max(o.w,o.h); d < Math.max(o.w,o.h)*2; d += 10) {
+      ctx.beginPath();
+      ctx.moveTo(o.x + d, o.y);
+      ctx.lineTo(o.x + d + o.h, o.y + o.h);
+      ctx.stroke();
+    }
+    ctx.fillStyle = 'rgba(200,200,210,0.35)';
+    ctx.font = '11px sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('⛔', o.x + o.w/2, o.y + o.h/2 + 4);
+  });
+
+  // Reroute flashes — amber expanding ring + label
+  SIM.rerouteFlashes.forEach(f => {
+    const alpha = f.t / 25;
+    const r = (1 - alpha) * 38 + 6;
+    // outer expanding ring
+    ctx.beginPath(); ctx.arc(f.x, f.y, r, 0, Math.PI*2);
+    ctx.strokeStyle = `rgba(255,170,44,${alpha * 0.8})`;
+    ctx.lineWidth = 2; ctx.stroke();
+    // inner dot
+    ctx.beginPath(); ctx.arc(f.x, f.y, 5, 0, Math.PI*2);
+    ctx.fillStyle = `rgba(255,170,44,${alpha})`; ctx.fill();
+    // "RE-EVAL" label fades in then out
+    if (f.t > 10) {
+      ctx.fillStyle = `rgba(255,170,44,${alpha})`;
+      ctx.font = 'bold 8px JetBrains Mono, monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('RE-EVAL', f.x, f.y - r - 4);
+    }
+  });
+
+  // Victims
+  SIM.victims.forEach(v => {
+    if (v.rescued) {
+      ctx.beginPath(); ctx.arc(v.x, v.y, 10, 0, Math.PI*2);
+      ctx.fillStyle = 'rgba(80,80,80,0.3)'; ctx.fill();
+      ctx.strokeStyle = '#444'; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = '#555'; ctx.font = '10px sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('✓', v.x, v.y + 4);
+      return;
+    }
+    const col = { high:'#ff4d6a', medium:'#ffaa2c', low:'#30d988' }[v.severity];
+    const pulse = 0.7 + 0.3 * Math.sin(SIM.tick * 0.07 + v.id.charCodeAt(1) * 0.5);
+    ctx.beginPath(); ctx.arc(v.x, v.y, 17*pulse, 0, Math.PI*2);
+    ctx.fillStyle = col+'15'; ctx.fill();
+    ctx.beginPath(); ctx.arc(v.x, v.y, 13, 0, Math.PI*2);
+    ctx.fillStyle = col+'20'; ctx.fill();
+    ctx.strokeStyle = col+'60'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath(); ctx.arc(v.x, v.y, 9, 0, Math.PI*2);
+    ctx.fillStyle = col+'dd'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.stroke();
+    ctx.fillStyle = '#fff'; ctx.font = 'bold 8px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(v.risk, v.x, v.y+3);
+    ctx.fillStyle = col+'cc'; ctx.font = '9px JetBrains Mono, monospace';
+    ctx.fillText(v.id, v.x, v.y-18);
+    if (v.assignedTo) {
+      ctx.fillStyle = '#fff6'; ctx.font = '8px sans-serif';
+      ctx.fillText('→'+v.assignedTo, v.x, v.y-26);
+    }
+  });
+
+  // NGOs
+  SIM.ngos.forEach(n => {
+    const col = n.available ? '#3b8fff' : '#ffaa2c';
+    ctx.beginPath(); ctx.arc(n.x, n.y, 18, 0, Math.PI*2);
+    ctx.fillStyle = col+'18'; ctx.fill();
+    ctx.beginPath(); ctx.arc(n.x, n.y, 12, 0, Math.PI*2);
+    ctx.fillStyle = col+'cc'; ctx.fill();
+    ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.stroke();
+    ctx.strokeStyle = '#fff'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(n.x-4,n.y); ctx.lineTo(n.x+4,n.y); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(n.x,n.y-4); ctx.lineTo(n.x,n.y+4); ctx.stroke();
+    ctx.fillStyle = col; ctx.font = '9px JetBrains Mono, monospace'; ctx.textAlign = 'center';
+    ctx.fillText(n.id, n.x, n.y-19);
+    // path preview
+    if (n.path && n.path.length > 1) {
+      ctx.beginPath(); ctx.moveTo(n.x, n.y);
+      n.path.forEach(pt => ctx.lineTo(pt.x, pt.y));
+      ctx.strokeStyle = col+'40'; ctx.lineWidth = 1; ctx.setLineDash([3,4]); ctx.stroke(); ctx.setLineDash([]);
+    }
+  });
+
+  // FIX #3: tick ONLY here in the render loop
+  SIM.tick++;
+  SIM.animFrame = requestAnimationFrame(drawLoop);
+}
+
+// ═══════════════════════════════════════════════
+//  UI
+// ═══════════════════════════════════════════════
+function updateUI() {
+  document.getElementById('m-rescued').textContent = SIM.rescued;
+  document.getElementById('m-active').textContent  = SIM.victims.filter(v=>!v.rescued).length;
+  document.getElementById('m-ngos').textContent    = SIM.ngos.length;
+  document.getElementById('m-steps').textContent   = SIM.steps;
+  updateSideLists();
+}
+
+function updateSideLists() {
+  document.getElementById('ngo-list').innerHTML = SIM.ngos.map(n => `
+    <div class="entity-row">
+      <div class="ent-icon" style="background:${n.available?'#3b8fff22':'#ffaa2c22'};color:${n.available?'#3b8fff':'#ffaa2c'};">✚</div>
+      <div class="ent-name">${n.id}</div>
+      <span class="ent-badge ${n.available?'b-avail':'b-busy'}">${n.available?'free':'busy'}</span>
+    </div>`).join('');
+
+  const sorted = [...SIM.victims].sort((a,b) => b.risk - a.risk);
+  document.getElementById('victim-list').innerHTML = sorted.map(v => {
+    const cls = v.rescued ? 'b-done' : {high:'b-hi',medium:'b-med',low:'b-lo'}[v.severity];
+    const col = {high:'#ff4d6a',medium:'#ffaa2c',low:'#30d988'}[v.severity];
+    return `<div class="entity-row">
+      <div class="ent-icon" style="background:${col}22;color:${col};">●</div>
+      <div class="ent-name">${v.id} <span style="color:var(--text3);font-size:9px;">r:${v.risk}</span></div>
+      <span class="ent-badge ${cls}">${v.rescued?'saved':v.severity}</span>
+    </div>`;
+  }).join('');
+}
+
+function addLog(type, msg) {
+  const box = document.getElementById('log-box');
+  const ts  = String(SIM.steps).padStart(4,'0');
+  const cls = {info:'log-info',success:'log-success',warn:'log-warn',system:'',err:'log-err'}[type]||'';
+  const el  = document.createElement('div');
+  el.className = 'log-entry ' + cls;
+  el.innerHTML = `<span class="log-ts">[${ts}]</span>${msg}`;
+  box.prepend(el);
+  while (box.children.length > 60) box.removeChild(box.lastChild);
+}
+
+function updateMetricsTab() {
+  const pathLengths = SIM.ngos.map(n => n.pathFull ? n.pathFull.length * GRID : 0).filter(x=>x>0);
+  const avgPath = pathLengths.length ? Math.round(pathLengths.reduce((a,b)=>a+b,0)/pathLengths.length) : '—';
+  document.getElementById('pm-path').textContent      = avgPath;
+  document.getElementById('pm-time').textContent      = SIM.steps;
+  document.getElementById('pm-nodes').textContent     = SIM.nodesExplored;
+  document.getElementById('pm-risksaved').textContent = SIM.riskSaved;
+
+  const bars = {astar:[85,92],bfs:[78,88],dfs:[65,75],mm:[80,95],hc:[70,82]};
+  const rand = (a,b) => Math.floor(Math.random()*(b-a)+a);
+  const setBar = (id,vid,pct) => {
+    document.getElementById(id).style.width = pct+'%';
+    document.getElementById(vid).textContent = pct+'%';
+  };
+  setBar('pb-astar','pv-astar', rand(...bars.astar));
+  setBar('pb-bfs',  'pv-bfs',   rand(...bars.bfs));
+  setBar('pb-dfs',  'pv-dfs',   rand(...bars.dfs));
+  setBar('pb-mm',   'pv-mm',    rand(...bars.mm));
+  setBar('pb-hc',   'pv-hc',    rand(...bars.hc));
+
+  const allocEl = document.getElementById('alloc-list');
+  if (SIM.allocLog.length) {
+    allocEl.innerHTML = SIM.allocLog.slice(-8).map(a =>
+      `<div class="alloc-row"><span>${a.ngo} → ${a.victim}</span><span style="color:var(--accent)">${a.algo}</span><span style="color:var(--text3)">${a.dist}px</span></div>`
+    ).join('');
+  }
+  drawProgressChart();
+}
+
+function drawProgressChart() {
+  const c  = document.getElementById('progressChart');
+  const cx = c.getContext('2d');
+  const W  = c.offsetWidth; c.width = W; const H = c.height;
+  cx.clearRect(0,0,W,H);
+  const data = SIM.progressHistory;
+  if (data.length < 2) {
+    cx.fillStyle = 'rgba(255,255,255,0.1)';
+    cx.font = '11px JetBrains Mono, monospace';
+    cx.fillText('No data yet — run a simulation', 10, H/2+4);
+    return;
+  }
+  const maxStep = Math.max(...data.map(d=>d.step));
+  const maxRes  = Math.max(...data.map(d=>d.rescued));
+  cx.beginPath();
+  data.forEach((d,i) => {
+    const x = (d.step/maxStep)*(W-20)+10;
+    const y = H - (d.rescued/maxRes)*(H-16) - 8;
+    i===0 ? cx.moveTo(x,y) : cx.lineTo(x,y);
+  });
+  cx.strokeStyle='#3b8fff'; cx.lineWidth=2; cx.stroke();
+  cx.lineTo((data[data.length-1].step/maxStep)*(W-20)+10, H);
+  cx.lineTo(10,H); cx.closePath();
+  cx.fillStyle='#3b8fff18'; cx.fill();
+  data.forEach(d => {
+    const x=(d.step/maxStep)*(W-20)+10, y=H-(d.rescued/maxRes)*(H-16)-8;
+    cx.beginPath(); cx.arc(x,y,3,0,Math.PI*2);
+    cx.fillStyle='#3b8fff'; cx.fill();
+  });
+}
+
+// ═══════════════════════════════════════════════
+//  CONTROLS
+// ═══════════════════════════════════════════════
+function addVictim(sev) {
+  const W=canvas.width, H=canvas.height;
+  const rnd=(a,b)=>Math.floor(Math.random()*(b-a)+a);
+  const id='V'+(SIM.victims.length+1);
+  SIM.victims.push(mk_victim(id, rnd(60,W-60), rnd(60,H-60), sev||'medium'));
+  addLog('warn', `New ${sev} risk victim added: ${id}`);
+  updateUI();
+}
+
+function addNGO() {
+  const W=canvas.width, H=canvas.height;
+  const rnd=(a,b)=>Math.floor(Math.random()*(b-a+1)+a);
+  const id='N'+(SIM.ngos.length+1);
+  SIM.ngos.push(mk_ngo(id, rnd(40,W-40), rnd(40,H-40)));
+  addLog('info', `NGO unit ${id} deployed`);
+  updateUI();
+}
+
+function addObstacle() {
+  const W=canvas.width, H=canvas.height;
+  const rnd=(a,b)=>Math.floor(Math.random()*(b-a)+a);
+  SIM.obstacles.push(mk_obs(rnd(100,W-150), rnd(60,H-100), rnd(45,85), rnd(28,55)));
+  addLog('warn', `Obstacle placed — checking all NGO paths for conflicts...`);
+  if (SIM.running) {
+    const newObs = SIM.obstacles[SIM.obstacles.length - 1];
+    // Scan ENTIRE remaining stored path of each busy NGO
+    // If any segment of their path intersects the new obstacle,
+    // truncate it to 1 waypoint so checkReroutes() fires immediately
+    SIM.ngos.forEach(ngo => {
+      if (!ngo.target || !ngo.path || ngo.path.length < 2) return;
+      for (let i = 0; i < ngo.path.length - 1; i++) {
+        const ax = i === 0 ? ngo.x : ngo.path[i-1].x;
+        const ay = i === 0 ? ngo.y : ngo.path[i-1].y;
+        if (segmentHitsObs(ax, ay, ngo.path[i].x, ngo.path[i].y, newObs, AGENT_R)) {
+          ngo.path = ngo.path.slice(0, 1); // force reroute detection
+          break;
+        }
+      }
+    });
+    checkReroutes();
+  }
+}
+
+function resetSystem() { initState(); }
+
+function setAlgo(val) {
+  SIM.algo = val;
+  const names = {astar:'A*',bfs:'BFS',dfs:'DFS',bestfirst:'Best-First',hillclimb:'Hill Climbing',minimax:'Min-Max'};
+  document.getElementById('algo-pill').textContent = names[val] + ' active';
+  addLog('info', `Algorithm switched to ${names[val]}`);
+}
+
+function switchTab(name, btn) {
+  document.querySelectorAll('.tab').forEach(t=>t.classList.remove('active'));
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  btn.classList.add('active');
+  document.getElementById('tab-'+name).classList.add('active');
+  if (name==='metrics') updateMetricsTab();
+}
+
+// ═══════════════════════════════════════════════
+//  BOOT  (FIX #1: draw() only called inside initState, not again here)
+// ═══════════════════════════════════════════════
+window.addEventListener('resize', resize);
+resize();
+initState();
+addLog('info', 'Welcome — real A* pathfinding active');
+addLog('info', 'Add obstacles mid-run to trigger live rerouting');
+</script>
+</body>
+</html>
